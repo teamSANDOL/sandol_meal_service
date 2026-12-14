@@ -8,7 +8,6 @@ from sqlalchemy.orm import declarative_base
 
 from app.config import Config
 
-# 비동기 SQLAlchemy 엔진 생성
 async_engine = create_async_engine(Config.DATABASE_URL)
 
 AsyncSessionLocal = async_sessionmaker(
@@ -17,7 +16,6 @@ AsyncSessionLocal = async_sessionmaker(
     expire_on_commit=False,
 )
 
-# Base 클래스 생성
 Base = declarative_base()
 
 

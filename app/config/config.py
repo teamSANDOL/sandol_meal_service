@@ -13,35 +13,29 @@ from pytz import timezone
 
 from fastapi_pagination.utils import disable_installed_extensions_check
 
-# 환경 변수 로딩
 load_dotenv()
 
 disable_installed_extensions_check()
 
-# 현재 파일이 위치한 디렉터리 (config 폴더의 절대 경로)
 CONFIG_DIR = os.path.dirname(__file__)
 CONFIG_DIR = os.path.abspath(CONFIG_DIR)
 
 SERVICE_DIR = os.path.abspath(os.path.join(CONFIG_DIR, "../.."))
 
-# tmp_dir make
 if not os.path.exists(os.path.join(SERVICE_DIR, "tmp")):
     os.makedirs(os.path.join(SERVICE_DIR, "tmp"))
 
-# 로깅 설정
 logger = logging.getLogger("sandol_meal_service")
-logger.setLevel(logging.DEBUG)  # 모든 로그 기록
+logger.setLevel(logging.DEBUG)
 
 console_handler = logging.StreamHandler()
 if os.getenv("DEBUG", "False").lower() == "true":
-    console_handler.setLevel(logging.DEBUG)  # DEBUG 이상 출력
+    console_handler.setLevel(logging.DEBUG)
 else:
-    # DEBUG 모드가 아닐 때는 INFO 이상만 출력
-    console_handler.setLevel(logging.INFO)  # INFO 이상만 출력
+    console_handler.setLevel(logging.INFO)
 console_formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
 console_handler.setFormatter(console_formatter)
 
-# 로거에 핸들러 추가
 logger.addHandler(console_handler)
 
 

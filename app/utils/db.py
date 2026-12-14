@@ -90,7 +90,7 @@ async def delete_user(db: AsyncSession, user_id: str):
     Raises:
         HTTPException: 사용자가 존재하지 않을 경우 404 오류 발생
     """
-    stmt = select(User).where(User.user_id == user_id)  # ← DB 컬럼명에 맞게
+    stmt = select(User).where(User.user_id == user_id)
     user = (await db.execute(stmt)).scalar_one_or_none()
 
     if not user:
@@ -98,7 +98,7 @@ async def delete_user(db: AsyncSession, user_id: str):
 
     result = await db.execute(
         select(Restaurant)
-        .options(selectinload(Restaurant.managers))  # managers 미리 로드
+        .options(selectinload(Restaurant.managers))
         .where(Restaurant.owner == user.id)
     )
     for restaurant in result.scalars():
@@ -111,7 +111,6 @@ async def delete_user(db: AsyncSession, user_id: str):
         if user in restaurant.managers:
             restaurant.managers.remove(user)
 
-    # 💡 중간 flush로 관계 정리
     await db.flush()
 
     await db.delete(user)

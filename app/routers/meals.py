@@ -505,7 +505,6 @@ async def delete_meal(
     """
     logger.info("User %d attempting to delete meal %d", current_user.id, meal_id)
 
-    # ✅ 1️⃣ Meal 조회
     result = await db.execute(
         select(Meal).where(Meal.id == meal_id, active_restaurant_meal_clause())
     )
@@ -515,10 +514,8 @@ async def delete_meal(
         logger.warning("Meal with id %d not found", meal_id)
         raise HTTPException(status_code=404, detail="Meal not found")
 
-    # ✅ 2️⃣ `get_restaurant_with_permission()` 활용 → **권한 검증 & 레스토랑 객체 반환**
     await get_restaurant_with_permission(meal.restaurant_id, db, current_user)
 
-    # ✅ 3️⃣ Meal 삭제 트랜잭션 실행
     await delete_meal_transaction(db, meal)
     logger.info("Meal %d successfully deleted by user %d", meal_id, current_user.id)
 

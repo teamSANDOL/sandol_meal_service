@@ -184,12 +184,10 @@ async def restaurant_submit_get_requests(
         )
         submissions = result.scalars().all()
 
-    # 2️⃣ ORM 객체 → Pydantic 변환
     submission_schemas = [
         await fetch_restaurant_submission(submission, db) for submission in submissions
     ]
 
-    # 예시로 client를 사용한 로깅
     logger.debug("HTTP client base URL: %s", client.base_url)
 
     return paginate(submission_schemas, params)
@@ -405,7 +403,6 @@ async def restaurant_submit_approval(
         await db.commit()
         await db.refresh(new_restaurant)
 
-        # 운영시간 복제 로직 공통화 적용
         operating_hours_result = await db.execute(
             select(OperatingHours).filter(OperatingHours.submission_id == request_id)
         )
@@ -1088,7 +1085,6 @@ async def delete_restaurant(
     )
 
     try:
-        # 운영 시간 한 번에 삭제
         await db.execute(
             delete(OperatingHours).where(OperatingHours.restaurant_id == restaurant_id)
         )
@@ -1096,7 +1092,6 @@ async def delete_restaurant(
         # 기존 식단은 보존하되 식당과 식단이 일반 조회에 노출되지 않도록 처리
         restaurant.soft_delete()
 
-        # 트랜잭션 커밋
         await db.commit()
 
         logger.info(

@@ -41,7 +41,7 @@ class CustomPage(AbstractPage[T], Generic[T]):
 
     status: str = "success"
     meta: MetaData
-    data: List[T]  # items → data로 변경
+    data: List[T]
 
     # ✅ __params_type__을 명확하게 지정해야 AttributeError 방지됨
     __params_type__ = Params
@@ -68,5 +68,5 @@ class CustomPage(AbstractPage[T], Generic[T]):
                 has_next=params.page < total_pages,
                 has_prev=params.page > 1,
             ),
-            data=data,  # 변경된 필드 적용
+            data=data,
         )
