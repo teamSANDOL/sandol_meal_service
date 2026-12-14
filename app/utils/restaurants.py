@@ -376,7 +376,6 @@ async def get_submission_with_permission(
         HTTPException(404): 제출 요청이 존재하지 않을 때.
         HTTPException(403): 제출 요청이 존재하지만, 권한이 없을 때.
     """
-    # 1️⃣ ✅ **제출 요청 존재 여부 확인** (권한 상관없이)
     result = await db.execute(
         select(RestaurantSubmission)
         .filter(RestaurantSubmission.id == request_id)
@@ -391,7 +390,6 @@ async def get_submission_with_permission(
             detail="해당 제출 요청을 찾을 수 없습니다.",
         )
 
-    # 2️⃣ ✅ **권한 확인 (작성자 or 관리자)**
     admin_user = await check_admin_user(current_user)
     if submission.submitter == current_user.id or admin_user.is_admin:
         logger.info(
@@ -401,7 +399,6 @@ async def get_submission_with_permission(
         )
         return submission
 
-    # 3️⃣ ✅ **요청이 존재하지만 권한이 없는 경우**
     raise HTTPException(
         status_code=Config.HttpStatus.FORBIDDEN,
         detail="해당 제출 요청에 대한 권한이 없습니다.",
@@ -469,11 +466,10 @@ async def get_restaurant_with_permission(
         restaurant_id,
     )
 
-    # ✅ 1️⃣ 식당 존재 여부 확인
     result = await db.execute(
         select(Restaurant)
         .filter(Restaurant.id == restaurant_id, active_restaurant_clause())
-        .options(joinedload(Restaurant.managers))  # managers 관계 미리 로드
+        .options(joinedload(Restaurant.managers))
     )
     restaurant = result.scalars().first()
 
@@ -483,7 +479,7 @@ async def get_restaurant_with_permission(
             detail="해당 식당이 존재하지 않습니다.",
         )
 
-    # ✅ 2️⃣ 권한 확인 (owner/manager → admin 순서, 필요할 때만 admin 체크)
+    # 권한 확인 (owner/manager → admin 순서, 필요할 때만 admin 체크)
     is_owner_or_manager = (
         restaurant.owner == current_user.id
         or any(getattr(manager, "id", None) == current_user.id for manager in restaurant.managers)
@@ -498,7 +494,6 @@ async def get_restaurant_with_permission(
         )
         return restaurant
 
-    # ✅ 3️⃣ 식당이 존재하지만 접근 권한이 없는 경우
     logger.warning(
         "User %s has no permission for restaurant %s", current_user.id, restaurant_id
     )
