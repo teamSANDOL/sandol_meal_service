@@ -27,7 +27,7 @@ API 목록:
 from datetime import datetime, timezone
 from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi_pagination import Params, add_pagination, paginate
 from sqlalchemy import case, delete, false, insert, or_
 from sqlalchemy.exc import IntegrityError
@@ -908,15 +908,18 @@ async def get_restaurant(
     restaurant_id: int,
     restaurant: Annotated[Restaurant, Depends(get_restaurant_or_404)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    x_user_id: Annotated[str | None, Header()] = None,
 ):
     """특정 식당 정보를 조회합니다.
 
     `restaurant_id`를 이용하여 해당 식당의 기본 정보와 운영 시간을 조회합니다.
+    소유자 정보는 `X-User-ID`가 있는 호출에만 채웁니다.
 
     Args:
         restaurant_id (int): 조회할 식당의 고유 ID입니다.
         restaurant (Restaurant): 조회된 식당 객체입니다.
         db (AsyncSession): 비동기 DB 세션 객체입니다.
+        x_user_id (str, optional): 호출한 사용자의 Keycloak ID입니다.
 
     Returns:
         BaseSchema[RestaurantResponse]: 조회된 식당 정보를 포함한 응답 객체입니다.
@@ -927,7 +930,9 @@ async def get_restaurant(
     operating_hours_dict = await fetch_operating_hours_dict(
         db, restaurant_id=restaurant_id
     )
-    owner_user_id = await fetch_owner_user_id(db, restaurant.owner)
+    owner_user_id = (
+        await fetch_owner_user_id(db, restaurant.owner) if x_user_id else None
+    )
     owner_profile = await resolve_user_profile_response(owner_user_id)
     logger.debug(
         "Found %s operating hours for restaurant id %s",
@@ -938,7 +943,7 @@ async def get_restaurant(
     response_data = RestaurantResponse(
         id=restaurant.id,
         name=restaurant.name,
-        owner=restaurant.owner,
+        owner=restaurant.owner if x_user_id else None,
         owner_user_id=owner_user_id,
         owner_profile=owner_profile,
         establishment_type=cast(EstablishmentType, restaurant.establishment_type),
@@ -1143,8 +1148,12 @@ async def get_restaurants(  # noqa: PLR0913
         Query(description=ESTABLISHMENT_TYPE_DESCRIPTION),
     ] = None,
     is_campus: bool = Query(None, description="캠퍼스 내 식당 여부(true|false)"),
+    x_user_id: Annotated[str | None, Header()] = None,
 ):
     """모든 식당 데이터를 페이징하여 조회합니다.
+
+    소유자 정보와 사용자 필터(owner_user_id, manager_user_id)는
+    `X-User-ID`가 있는 호출에만 제공합니다.
 
     Args:
         db (AsyncSession): 비동기 DB 세션 객체입니다.
@@ -1154,12 +1163,21 @@ async def get_restaurants(  # noqa: PLR0913
         name (str, optional): 식당 이름(부분 일치)으로 필터링
         establishment_type (str, optional): 식당 유형(student|fixed_menu_restaurant|fixed_korean_buffet|variable_korean_buffet)
         is_campus (bool, optional): 캠퍼스 내 식당 여부
+        x_user_id (str, optional): 호출한 사용자의 Keycloak ID
 
     Returns:
         CustomPage[RestaurantResponse]: 식당 데이터 목록을 포함한 페이징된 응답 객체입니다.
+
+    Raises:
+        HTTPException(401): X-User-ID 없이 사용자 필터를 쓴 경우 발생합니다.
     """
     owner_filter_requested = owner_user_id is not None
     manager_filter_requested = manager_user_id is not None
+    if (owner_filter_requested or manager_filter_requested) and not x_user_id:
+        raise HTTPException(
+            status_code=Config.HttpStatus.UNAUTHORIZED,
+            detail="X-User-ID 헤더가 필요합니다.",
+        )
 
     owner_id, manager_id = await resolve_user_ids(
         db,
@@ -1211,11 +1229,13 @@ async def get_restaurants(  # noqa: PLR0913
             restaurant.id,
         )
 
-        restaurant_owner_user_id = await fetch_owner_user_id(db, restaurant.owner)
+        restaurant_owner_user_id = (
+            await fetch_owner_user_id(db, restaurant.owner) if x_user_id else None
+        )
         response_data = RestaurantResponse(
             id=restaurant.id,
             name=restaurant.name,
-            owner=restaurant.owner,
+            owner=restaurant.owner if x_user_id else None,
             owner_user_id=restaurant_owner_user_id,
             owner_profile=await resolve_user_profile_response(restaurant_owner_user_id),
             establishment_type=cast(EstablishmentType, restaurant.establishment_type),

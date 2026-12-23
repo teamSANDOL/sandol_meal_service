@@ -150,7 +150,7 @@ async def get_current_user(
     Raises:
         HTTPException: X-User-ID 헤더가 없거나 사용자가 존재하지 않는 경우
     """
-    if x_user_id is None:
+    if not x_user_id:
         raise HTTPException(
             status_code=Config.HttpStatus.UNAUTHORIZED,
             detail="X-User-ID 헤더가 필요합니다.",
