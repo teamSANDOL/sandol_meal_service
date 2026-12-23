@@ -42,12 +42,10 @@ async def sync_meal_types():
         try:
             meal_types = Config.load_meal_types()
 
-            # 기존 DB에 있는 meal_type 조회 (비동기)
             result = await db.execute(select(MealType))
             existing_meal_types = {mt.name for mt in result.scalars().all()}
             logger.debug("기존 meal_type: %s", existing_meal_types)
 
-            # 추가해야 할 meal_type 찾기
             new_meal_types = [
                 MealType(name=mt) for mt in meal_types if mt not in existing_meal_types
             ]
@@ -58,7 +56,7 @@ async def sync_meal_types():
             if new_meal_types:
                 db.add_all(
                     new_meal_types
-                )  # ✅ `bulk_save_objects()` 대신 `add_all()` 사용
+                )
                 await db.commit()
                 logger.info("%s개의 meal_type이 추가되었습니다.", len(new_meal_types))
             else:

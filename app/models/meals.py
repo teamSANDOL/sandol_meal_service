@@ -101,7 +101,6 @@ class Meal(Base):
         Integer, ForeignKey("meal_type.id"), nullable=False
     )
 
-    # 관계 설정
     restaurant: Mapped[Restaurant] = relationship("Restaurant", back_populates="meals")
     meal_type: Mapped[MealType] = relationship("MealType")
 

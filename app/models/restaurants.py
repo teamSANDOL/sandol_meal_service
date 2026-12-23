@@ -89,7 +89,6 @@ class Restaurant(Base):
         "User", foreign_keys=[owner], back_populates="owned_restaurants"
     )
 
-    # ✅ managers 관계 추가 (다대다 관계 설정)
     managers: Mapped[list["User"]] = relationship(
         "User",
         secondary=restaurant_manager_association,
@@ -97,7 +96,6 @@ class Restaurant(Base):
         passive_deletes=True,
     )
 
-    # ✅ 1:N 관계 유지
     operating_hours: Mapped[List["OperatingHours"]] = relationship(
         "OperatingHours",
         back_populates="restaurant",
@@ -117,7 +115,7 @@ class Restaurant(Base):
         # 1. 이름·소유자·관리자 관계 초기화
         if not self.name.startswith(DELETED_RESTAURANT_NAME_PREFIX):
             self.name = f"{DELETED_RESTAURANT_NAME_PREFIX}{self.name}"
-        self.owner = get_service_user_id()  # Service User의 DB ID 사용
+        self.owner = get_service_user_id()
         self.managers.clear()
 
         # 2. 컬럼 검사: id, name, owner 제외 + nullable=False인 컬럼도 제외
@@ -199,7 +197,6 @@ class RestaurantSubmission(Base):
         passive_deletes=True,
     )
 
-    # ✅ 여러 개의 OperatingHours가 연결될 수 있도록 수정
     operating_hours: Mapped[List["OperatingHours"]] = relationship(
         "OperatingHours",
         back_populates="restaurant_submission",
@@ -282,21 +279,18 @@ class OperatingHours(Base):
     start_time: Mapped[str] = mapped_column(Text, nullable=False)
     end_time: Mapped[str] = mapped_column(Text, nullable=False)
 
-    # ✅ Restaurant와 1:N 관계
     restaurant_id: Mapped[Optional[int]] = mapped_column(
         Integer,
         ForeignKey("Restaurant.id", ondelete="CASCADE"),
         nullable=True,
     )
 
-    # ✅ RestaurantSubmission과 1:N 관계
     submission_id: Mapped[Optional[int]] = mapped_column(
         Integer,
         ForeignKey("Restaurant_submission.id", ondelete="CASCADE"),
         nullable=True,
     )
 
-    # ✅ 1:N 관계 명확하게 지정
     restaurant: Mapped["Restaurant"] = relationship(
         "Restaurant", back_populates="operating_hours", foreign_keys=[restaurant_id]
     )

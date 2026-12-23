@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("[meal_excel_sync] 자동 동기화 비활성화")
 
-    yield  # FastAPI 실행 유지
+    yield
 
     # 6. 종료 작업
     if deferred_task is not None:
@@ -70,10 +70,8 @@ async def lifespan(app: FastAPI):
     logger.info("🛑 서비스 종료: 정리 작업 완료")
 
 
-# lifespan 적용
 app = FastAPI(lifespan=lifespan, root_path="/meal")
 
-# 라우터 추가
 app.include_router(meals_router)
 app.include_router(restaurants_router)
 app.include_router(users_router)
